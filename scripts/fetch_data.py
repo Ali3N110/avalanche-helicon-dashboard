@@ -164,11 +164,11 @@ def main():
     for v in ar:
         p = int(v["autoCompoundRewardShares"]) / 1e4
         compound["0% (withdraw all)" if p == 0 else "100% (restake all)" if p >= 100 else "1-99%"] += 1
-    terms = {"2-13 days": 0, "14-29 days": 0, "30-89 days": 0, "90-364 days": 0, "365 days": 0}
+    terms = {"2-13 days": 0, "14-29 days": 0, "30-89 days": 0, "90-364 days": 0, "1 year (max)": 0}
     for v in vals:
         d = dur_days(v)
         terms["2-13 days" if d < 14 else "14-29 days" if d < 30 else "30-89 days" if d < 90 else
-              "90-364 days" if d < 364.5 else "365 days"] += 1
+              "90-364 days" if d < 364.5 else "1 year (max)"] += 1
 
     elapsed = (now - HELICON).total_seconds() / 86400
     acp285_now = ACP285_END if elapsed >= ACP285_DAYS else ACP285_START - (ACP285_START - ACP285_END) * max(elapsed, 0) / ACP285_DAYS
