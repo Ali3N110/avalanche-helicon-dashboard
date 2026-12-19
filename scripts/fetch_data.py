@@ -141,8 +141,21 @@ def main():
         fee_per_tx[w] = (f["sum"] / t["sum"]) if t["sum"] and f["days"] == t["days"] else None
 
     # 3. Live validator snapshot from the P-Chain
-    vals = rpc(P_RPC, "platform.getCurrentValidators")["validators"]
-    total = rpc(P_RPC, "platform.getTotalStake", {"subnetID": PRIMARY_SUBNET})
+    # The validator list and the total stake come from two calls, and the P-Chain can
+    # move (or a different backend node can answer) between them. Retry until both
+    # describe the same state; give up only if they never agree.
+    for attempt in range(6):
+        t_before = rpc(P_RPC, "platform.getTotalStake", {"subnetID": PRIMARY_SUBNET})
+        vals = rpc(P_RPC, "platform.getCurrentValidators")["validators"]
+        t_after = rpc(P_RPC, "platform.getTotalStake", {"subnetID": PRIMARY_SUBNET})
+        summed = sum(int(v["weight"]) + int(v["delegatorWeight"]) for v in vals)
+        if summed in (int(t_before["weight"]), int(t_after["weight"])):
+            total = {"weight": str(summed)}
+            break
+        print(f"stake mismatch on attempt {attempt + 1} (diff {(summed - int(t_after['weight'])) / NAVAX:.2f} AVAX), retrying")
+        time.sleep(15)
+    else:
+        raise RuntimeError("validator + delegated stake never matched platform.getTotalStake after 6 attempts")
     supply = rpc(P_RPC, "platform.getCurrentSupply")
     gas_price = int(rpc(C_RPC, "eth_gasPrice", []), 16) / 1e9
 
